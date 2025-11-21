@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Skymoon Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+    
+    <div id="loginModal" class="fixed inset-0 bg-slate-900 bg-opacity-90 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-96 text-center">
+            <h2 class="text-2xl font-bold mb-6 text-indigo-800">Admin Login</h2>
+            <input type="password" id="adminPass" placeholder="Password (admin123)" class="w-full border p-3 mb-4 rounded bg-gray-50 outline-none focus:ring-2 ring-indigo-500">
+            <button onclick="checkLogin()" class="w-full bg-indigo-600 text-white py-3 rounded font-bold hover:bg-indigo-700 transition">Unlock Dashboard</button>
+        </div>
+    </div>
+
+    <div class="container mx-auto p-6 blur-sm transition duration-300" id="mainContent">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
+            <a href="index.html" class="text-indigo-600 hover:underline font-medium">← Back to Billing</a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-md h-fit">
+                <h2 class="text-lg font-bold mb-4 text-gray-700 border-b pb-2">➕ Add New Flavor</h2>
+                <div class="space-y-3">
+                    <input type="text" id="newItemName" placeholder="Item Name (e.g. Mango Tub)" class="border p-3 w-full rounded">
+                    <input type="number" id="newItemPrice" placeholder="Price (₹)" class="border p-3 w-full rounded">
+                    <button onclick="addItem()" class="bg-green-600 text-white px-4 py-3 rounded w-full font-bold hover:bg-green-700">Add to Inventory</button>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-md md:col-span-2">
+                <h2 class="text-lg font-bold mb-4 text-gray-700 border-b pb-2">📜 Bill History</h2>
+                <div class="overflow-auto max-h-[500px]">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-gray-100 sticky top-0">
+                            <tr>
+                                <th class="p-3">ID</th>
+                                <th class="p-3">Customer</th>
+                                <th class="p-3">Date</th>
+                                <th class="p-3 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Inline Admin Logic
+        function checkLogin() {
+            const pass = document.getElementById('adminPass').value;
+            if(pass === 'admin123') {
+                document.getElementById('loginModal').style.display = 'none';
+                document.getElementById('mainContent').classList.remove('blur-sm');
+                loadHistory();
+            } else {
+                alert("Incorrect Password");
+            }
+        }
+
+        async function addItem() {
+            const name = document.getElementById('newItemName').value;
+            const price = document.getElementById('newItemPrice').value;
+            if(!name || !price) return alert("Fill all fields");
+
+            await fetch('/api/items', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name, price})
+            });
+            alert("Item Added Successfully!");
+            location.reload();
+        }
+
+        async function loadHistory() {
+            const res = await fetch('/api/bills');
+            const data = await res.json();
+            const tbody = document.getElementById('historyTable');
+            tbody.innerHTML = data.data.map(bill => `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3 text-gray-500">#${bill.id}</td>
+                    <td class="p-3 font-bold">${bill.customer_name}<br><span class="text-xs font-normal text-gray-400">${bill.vehicle_number}</span></td>
+                    <td class="p-3 text-gray-600">${new Date(bill.date).toLocaleDateString()}</td>
+                    <td class="p-3 text-right font-bold text-green-600">₹${bill.total_amount}</td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
